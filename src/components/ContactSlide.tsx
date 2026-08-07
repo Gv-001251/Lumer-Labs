@@ -5,6 +5,7 @@ import { X, ArrowUpRight } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Cancel01Icon, InstagramIcon, NewTwitterIcon, Linkedin02Icon } from "@hugeicons/core-free-icons";
 import { HoverRevealText } from "./HoverRevealText";
+import { sendContactEmail } from "@/app/actions/contact";
 
 interface ContactSlideProps {
   isOpen: boolean;
@@ -33,6 +34,47 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
     message: "",
   });
 
+  // Sending/Feedback States
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // 1. Load draft values from localStorage on client-side mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const savedForm = localStorage.getItem("lumerlabs_contact_draft_form");
+      const savedCategories = localStorage.getItem("lumerlabs_contact_draft_categories");
+      if (savedForm) {
+        try {
+          setFormData(JSON.parse(savedForm));
+        } catch (e) {
+          console.error("Failed to parse contact draft form:", e);
+        }
+      }
+      if (savedCategories) {
+        try {
+          setSelectedCategories(JSON.parse(savedCategories));
+        } catch (e) {
+          console.error("Failed to parse contact draft categories:", e);
+        }
+      }
+    }
+  }, []);
+
+  // 2. Persist form data draft as it changes
+  useEffect(() => {
+    if (typeof window !== "undefined" && (formData.name || formData.email || formData.phone || formData.message)) {
+      localStorage.setItem("lumerlabs_contact_draft_form", JSON.stringify(formData));
+    }
+  }, [formData]);
+
+  // 3. Persist categories draft as they change
+  useEffect(() => {
+    if (typeof window !== "undefined" && selectedCategories.length > 0) {
+      localStorage.setItem("lumerlabs_contact_draft_categories", JSON.stringify(selectedCategories));
+    }
+  }, [selectedCategories]);
+
   // Handle ESC key press to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -45,6 +87,7 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
   }, [onClose]);
 
   const handleCategoryToggle = (category: string) => {
+    if (isSubmitting) return;
     setSelectedCategories((prev) =>
       prev.includes(category)
         ? prev.filter((item) => item !== category)
@@ -53,18 +96,58 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    if (isSubmitting) return;
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Form Submitted:", { ...formData, categories: selectedCategories });
-    alert("Thank you! Let's talk soon.");
-    onClose();
-    // Reset form
-    setFormData({ name: "", email: "", phone: "", message: "" });
-    setSelectedCategories([]);
+    if (isSubmitting) return;
+
+    if (selectedCategories.length === 0) {
+      setSubmitStatus("error");
+      setErrorMessage("Please select at least one area of interest (What's in Your Mind?).");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitStatus("idle");
+    setErrorMessage("");
+
+    try {
+      const result = await sendContactEmail({
+        ...formData,
+        categories: selectedCategories,
+      });
+
+      if (result.success) {
+        setSubmitStatus("success");
+        // Clear drafts on successful submit
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("lumerlabs_contact_draft_form");
+          localStorage.removeItem("lumerlabs_contact_draft_categories");
+        }
+        // Reset form
+        setFormData({ name: "", email: "", phone: "", message: "" });
+        setSelectedCategories([]);
+        
+        // Close after a brief delay
+        setTimeout(() => {
+          onClose();
+          setSubmitStatus("idle");
+        }, 2200);
+      } else {
+        setSubmitStatus("error");
+        setErrorMessage(result.error || "Failed to dispatch email. Please verify your fields.");
+      }
+    } catch (err) {
+      console.error("Submission failed:", err);
+      setSubmitStatus("error");
+      setErrorMessage("A network failure occurred. Please check your connection.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -97,7 +180,8 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="p-2 -m-2 rounded-full text-[#8E8E93] hover:text-white transition-colors duration-300 cursor-pointer focus:outline-none bg-transparent border-none"
+            disabled={isSubmitting}
+            className="p-2 -m-2 rounded-full text-[#8E8E93] hover:text-white transition-colors duration-300 cursor-pointer focus:outline-none bg-transparent border-none disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <X className="w-6 h-6 pointer-events-none" />
           </button>
@@ -115,9 +199,10 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
               id="slide-name"
               name="name"
               required
+              disabled={isSubmitting}
               value={formData.name}
               onChange={handleInputChange}
-              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors"
+              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors disabled:opacity-50"
               placeholder=""
             />
           </div>
@@ -132,9 +217,10 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
               id="slide-email"
               name="email"
               required
+              disabled={isSubmitting}
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors"
+              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors disabled:opacity-50"
               placeholder=""
             />
           </div>
@@ -149,9 +235,10 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
               id="slide-phone"
               name="phone"
               required
+              disabled={isSubmitting}
               value={formData.phone}
               onChange={handleInputChange}
-              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors"
+              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors disabled:opacity-50"
               placeholder=""
             />
           </div>
@@ -168,11 +255,12 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
                   <button
                     key={category}
                     type="button"
+                    disabled={isSubmitting}
                     onClick={() => handleCategoryToggle(category)}
-                    className={`px-4 py-2 rounded-full border text-xs font-sans tracking-wide transition-all duration-300 cursor-pointer ${
+                    className={`px-4 py-2 rounded-full border text-xs font-sans tracking-wide transition-all duration-300 disabled:opacity-50 ${
                       isSelected
-                        ? "bg-white text-black border-white font-semibold"
-                        : "border-[#1c1c1e] text-[#8E8E93] hover:border-white/30 hover:text-white"
+                        ? "bg-white text-black border-white font-semibold cursor-pointer"
+                        : "border-[#1c1c1e] text-[#8E8E93] hover:border-white/30 hover:text-white cursor-pointer"
                     }`}
                   >
                     {category}
@@ -192,24 +280,48 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
               id="slide-message"
               name="message"
               required
+              disabled={isSubmitting}
               value={formData.message}
               onChange={handleInputChange}
-              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors"
+              className="w-full bg-transparent border-b border-[#1c1c1e] py-2 text-white font-sans text-sm focus:border-white outline-none transition-colors disabled:opacity-50"
               placeholder=""
             />
           </div>
+
+          {/* Inline Feedback Alerts */}
+          {submitStatus === "success" && (
+            <div className="text-emerald-400 text-xs font-mono font-medium tracking-wide text-left p-3 border border-emerald-500/20 bg-emerald-500/5 rounded-xl animate-pulse">
+              Message sent successfully! We will contact you soon.
+            </div>
+          )}
+          {submitStatus === "error" && (
+            <div className="text-rose-400 text-xs font-mono font-medium tracking-wide text-left p-3 border border-rose-500/20 bg-rose-500/5 rounded-xl">
+              {errorMessage}
+            </div>
+          )}
 
           {/* Submit Button */}
           <div className="mt-4">
             <button
               type="submit"
-              className="w-full py-4 rounded-full bg-white hover:bg-neutral-200 text-black font-sans font-bold text-sm tracking-wide transition-all duration-300 cursor-pointer flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99]"
+              disabled={isSubmitting}
+              className={`w-full py-4 rounded-full font-sans font-bold text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 transform active:scale-[0.99] ${
+                isSubmitting
+                  ? "bg-neutral-800 text-neutral-500 border border-neutral-700 cursor-not-allowed"
+                  : "bg-white hover:bg-neutral-200 text-black hover:scale-[1.01] cursor-pointer"
+              }`}
             >
-            <HoverRevealText
-                text="Send Message"
-                className="tracking-wide"
-              />
-              <ArrowUpRight className="w-4 h-4" />
+              {isSubmitting ? (
+                <span className="font-mono text-xs tracking-widest uppercase">Sending...</span>
+              ) : (
+                <>
+                  <HoverRevealText
+                    text="Send Message"
+                    className="tracking-wide"
+                  />
+                  <ArrowUpRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </div>
         </form>

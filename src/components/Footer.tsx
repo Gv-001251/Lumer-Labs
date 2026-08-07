@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import footerBg from "../images/service-8 2.png";
@@ -8,6 +8,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { InstagramIcon, NewTwitterIcon, Linkedin02Icon } from "@hugeicons/core-free-icons";
 import { usePathname, useRouter } from "next/navigation";
 import { HoverRevealText } from "./HoverRevealText";
+import { ContactSlide } from "./ContactSlide";
 
 
 gsap.registerPlugin(ScrollTrigger);
@@ -82,8 +83,15 @@ export function Footer() {
     };
   }, []);
 
+  const [isContactOpen, setIsContactOpen] = useState(false);
+
   const handleNavClick = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
+    if (id === "work-together") {
+      setIsContactOpen(true);
+      return;
+    }
+
     if (pathname === "/") {
       const element = document.getElementById(id);
       if (element) {
@@ -101,7 +109,9 @@ export function Footer() {
   return (
     <footer
       ref={sectionRef}
-      className="relative w-full min-h-screen bg-black text-[#F5F5F7] px-8 md:px-16 pt-28 pb-12 flex flex-col justify-between overflow-hidden border-t border-[#1c1c1e]/40 z-30"
+      className={`relative w-full min-h-screen bg-black text-[#F5F5F7] px-8 md:px-16 pt-28 pb-12 flex flex-col justify-between overflow-hidden border-t border-[#1c1c1e]/40 transition-all duration-300 ${
+        isContactOpen ? "z-[9999]" : "z-30"
+      }`}
       id="contact"
     >
       {/* Background Planet Image Parallax Wrapper */}
@@ -269,6 +279,9 @@ export function Footer() {
           </div>
         </div>
       </div>
+
+      {/* Contact Drawer Slide Overlay */}
+      <ContactSlide isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </footer>
   );
 }

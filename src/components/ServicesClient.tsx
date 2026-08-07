@@ -256,16 +256,49 @@ export function ServicesClient() {
                         </span>
                       </div>
 
-                      <button
-                        onClick={() => setIsContactOpen(true)}
-                        className="inline-flex items-center gap-2 px-8 py-3 rounded-full border border-[#1c1c1e] hover:border-white/50 hover:bg-[#121214]/50 text-xs font-sans uppercase tracking-widest text-[#8E8E93] hover:text-white transition-all duration-300 transform active:scale-95 cursor-pointer"
-                      >
-                        <HoverRevealText
-                            text="Start the Project"
-                            className="tracking-wide"
-                          />
-                        <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex gap-3">
+                        {plan.title === "Brand Identity Design" && (
+                          <a
+                            href="/logo-brief"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const curtain = document.getElementById("page-transition-curtain");
+                              if (curtain) {
+                                curtain.style.pointerEvents = "auto";
+                                gsap.set(curtain, { yPercent: 100 });
+                                gsap.to(curtain, {
+                                  yPercent: -100,
+                                  duration: 0.8,
+                                  ease: "power3.inOut",
+                                  onComplete: () => {
+                                    window.location.href = "/logo-brief";
+                                  },
+                                });
+                              } else {
+                                window.location.href = "/logo-brief";
+                              }
+                            }}
+                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-neutral-200 text-black text-xs font-sans uppercase tracking-widest transition-all duration-300 transform active:scale-95 cursor-pointer font-bold"
+                          >
+                            <HoverRevealText
+                                text="Logo Brief"
+                                className="tracking-wide"
+                              />
+                            <ArrowUpRight className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+
+                        <button
+                          onClick={() => setIsContactOpen(true)}
+                          className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-[#1c1c1e] hover:border-white/50 hover:bg-[#121214]/50 text-xs font-sans uppercase tracking-widest text-[#8E8E93] hover:text-white transition-all duration-300 transform active:scale-95 cursor-pointer"
+                        >
+                          <HoverRevealText
+                              text="Start the Project"
+                              className="tracking-wide"
+                            />
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 

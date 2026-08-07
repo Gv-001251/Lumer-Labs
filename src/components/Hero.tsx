@@ -201,12 +201,8 @@ export function Hero() {
             </h2>
           </div>
           
-          <div className="flex flex-col items-start md:items-end gap-2 text-xs text-[#8E8E93] tracking-wider uppercase font-semibold">
-            <span>Scroll to Enter</span>
-            <div className="w-6 h-10 border border-[#8E8E93]/30 rounded-full flex justify-center items-start p-1.5">
-              {/* Animated mouse wheel dot */}
-              <div className="w-1 h-2 bg-white rounded-full animate-bounce" />
-            </div>
+          <div className="text-xs text-[#8E8E93] tracking-wider uppercase font-semibold">
+            Scroll Down
           </div>
         </div>
       </div>
