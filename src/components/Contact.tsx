@@ -128,7 +128,7 @@ export function Contact() {
           <div className="w-full text-center mt-6">
             <h2
               ref={headingRef}
-              className="text-4xl sm:text-6xl md:text-7xl lg:text-[7vw] font-primary font-bold tracking-tight leading-none text-white select-none uppercase"
+              className="text-4xl sm:text-6xl md:text-7xl lg:text-[7vw] font-primary font-bold leading-none text-white select-none uppercase"
             >
               {titleText.split(" ").map((word, idx) => (
                 <span key={idx} className="word-mask mr-[0.25em] py-[0.1em] -my-[0.1em]">
@@ -163,7 +163,7 @@ export function Contact() {
                 {/* Let's Talk CTA button - inline flex for text and arrow */}
                 <button
                   onClick={() => setIsMenuOpen(true)}
-                  className="inline-flex items-center gap-2 px-10 py-3.5 rounded-full bg-white text-black font-sans font-bold hover:bg-neutral-200 hover:text-black transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg shadow-black/20 cursor-pointer text-sm"
+                  className="inline-flex items-center gap-2 px-10 py-3.5 rounded-lg bg-white text-black font-sans font-bold hover:bg-neutral-200 hover:text-black transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-lg shadow-black/20 cursor-pointer text-sm"
                   id="lets-talk-trigger"
                 >
                   <HoverRevealText text="Let's Talk" className="font-sans font-bold" />

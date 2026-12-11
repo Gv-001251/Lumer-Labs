@@ -227,7 +227,7 @@ export function ServicesClient() {
                 >
                   {/* Left part: Plan details */}
                   <div className="plan-details lg:col-span-8 flex flex-col gap-6 text-left opacity-0">
-                    <h2 className="text-2xl md:text-3xl lg:text-4xl font-primary font-semibold text-white tracking-tight leading-none">
+                    <h2 className="text-2xl md:text-3xl lg:text-4xl font-delight font-semibold text-white tracking-tight leading-none">
                       {plan.title}
                     </h2>
 

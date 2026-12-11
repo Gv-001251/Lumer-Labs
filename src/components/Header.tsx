@@ -54,7 +54,7 @@ export function Header() {
           <a
             href="/"
             onClick={(e) => handleNavClick(e, "hero")}
-            className="text-lg font-primary font-semibold text-[#F5F5F7] hover:text-white transition-colors duration-300 pointer-events-auto"
+            className="text-xl font-primary font-semibold text-[#F5F5F7] hover:text-white transition-colors duration-300 pointer-events-auto"
             id="header-logo"
           >
             LumerLabs

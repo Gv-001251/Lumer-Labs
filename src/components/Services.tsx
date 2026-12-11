@@ -176,7 +176,7 @@ export function Services() {
               >
                 {/* Title */}
                 <h3
-                  className="text-lg sm:text-xl md:text-3xl lg:text-4xl font-primary tracking-tight font-medium cursor-pointer text-center select-none uppercase transition-all duration-500 ease-out transform origin-center"
+                  className="text-lg sm:text-xl md:text-3xl lg:text-4xl font-delight tracking-tight font-medium cursor-pointer text-center select-none uppercase transition-all duration-500 ease-out transform origin-center"
                   style={{
                     color: hoveredIndex === idx ? "#FFFFFF" : "#8E8E93",
                     opacity: hoveredIndex === idx ? 1.0 : 0.3,

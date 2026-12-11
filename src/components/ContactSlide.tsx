@@ -305,7 +305,7 @@ export function ContactSlide({ isOpen, onClose }: ContactSlideProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className={`w-full py-4 rounded-full font-sans font-bold text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 transform active:scale-[0.99] ${
+              className={`w-full py-4 rounded-lg font-sans font-bold text-sm tracking-wide transition-all duration-300 flex items-center justify-center gap-2 transform active:scale-[0.99] ${
                 isSubmitting
                   ? "bg-neutral-800 text-neutral-500 border border-neutral-700 cursor-not-allowed"
                   : "bg-white hover:bg-neutral-200 text-black hover:scale-[1.01] cursor-pointer"

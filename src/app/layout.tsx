@@ -49,11 +49,20 @@ export default function RootLayout({
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Lumer Labs",
+    name: "LumerLabs",
+    alternateName: "Lumer Labs",
     url: "https://www.lumerlabs.in",
     logo: "https://www.lumerlabs.in/lumerlabs-png.png",
     description:
       "Lumer Labs is a growth and creative agency specializing in AI solutions, web development, branding, UI/UX, automation, SaaS development, and digital marketing.",
+  };
+
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "LumerLabs",
+    alternateName: "Lumer Labs",
+    url: "https://www.lumerlabs.in",
   };
 
   return (
@@ -62,7 +71,13 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationSchema),
+            __html: JSON.stringify(organizationSchema).replace(/</g, "\\u003c"),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(websiteSchema).replace(/</g, "\\u003c"),
           }}
         />
 
