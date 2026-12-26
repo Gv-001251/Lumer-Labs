@@ -131,6 +131,12 @@ interface LogoBriefData {
 }
 
 export function LogoBriefPDF({ data }: { data: LogoBriefData }) {
+  const validLogos = Array.isArray(data.uploadedLogos)
+    ? data.uploadedLogos.filter((logo) =>
+        /^data:image\/(png|jpe?g);base64,/i.test(logo)
+      )
+    : [];
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -287,11 +293,11 @@ export function LogoBriefPDF({ data }: { data: LogoBriefData }) {
           </View>
           
           {/* Render uploaded image attachments if present */}
-          {data.uploadedLogos && data.uploadedLogos.length > 0 && (
+          {validLogos.length > 0 && (
             <View style={{ marginTop: 8 }} wrap={false}>
               <Text style={styles.question}>Uploaded Logo Inspiration(s):</Text>
               <View style={styles.imageContainer}>
-                {data.uploadedLogos.map((logo, idx) => (
+                {validLogos.map((logo, idx) => (
                   <Image key={idx} src={logo} style={styles.uploadedImage} />
                 ))}
               </View>

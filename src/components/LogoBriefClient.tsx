@@ -7,7 +7,58 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { LenisProvider } from "@/components/LenisProvider";
 import { HoverRevealText } from "@/components/HoverRevealText";
-import { submitLogoBrief } from "@/app/actions/brief";
+
+/**
+ * Resize and encode an uploaded image file to a JPEG data URI so payloads stay
+ * compact and remain compatible with @react-pdf/renderer (even from iOS HEIC/WebP).
+ */
+function compressImageToDataUri(file: File, maxDimension = 1200, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          const ratio = Math.min(maxDimension / width, maxDimension / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Could not process image."));
+          return;
+        }
+
+        // Fill dark background for transparent PNGs converted to JPEG
+        ctx.fillStyle = "#070708";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const dataUri = canvas.toDataURL("image/jpeg", quality);
+        URL.revokeObjectURL(objectUrl);
+        resolve(dataUri);
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error(`Could not read image "${file.name}". Please use PNG or JPG.`));
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 const logoTypeOptions = [
   "Wordmark (Logotype)",
@@ -86,6 +137,7 @@ export function LogoBriefClient() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [pdfBase64, setPdfBase64] = useState("");
+  const [submittedBrandName, setSubmittedBrandName] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // 1. Initial mounting check (bypass if visited, lock scroll if not)
@@ -200,7 +252,11 @@ export function LogoBriefClient() {
         additionalInfo,
         uploadedLogos
       };
-      localStorage.setItem("lumerlabs_logo_brief_draft", JSON.stringify(draft));
+      try {
+        localStorage.setItem("lumerlabs_logo_brief_draft", JSON.stringify(draft));
+      } catch (err) {
+        console.warn("Unable to persist logo brief draft locally:", err);
+      }
     }
   }, [
     clientName, clientEmail, brandName, brandServices, motivation, slogan,
@@ -244,39 +300,43 @@ export function LogoBriefClient() {
   };
 
   // Drag and Drop Upload logic
-  const processFiles = (files: FileList) => {
-    const newLogos: string[] = [...uploadedLogos];
+  const processFiles = async (files: FileList) => {
     const fileArray = Array.from(files);
 
-    if (newLogos.length + fileArray.length > 3) {
+    if (uploadedLogos.length + fileArray.length > 3) {
       alert("You can upload a maximum of 3 reference images.");
       return;
     }
 
-    fileArray.forEach((file) => {
-      if (!file.type.startsWith("image/")) {
+    const processed: string[] = [];
+    for (const file of fileArray) {
+      if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|heic|heif)$/i.test(file.name)) {
         alert("Please upload only image files.");
-        return;
+        continue;
       }
-      if (file.size > 2 * 1024 * 1024) {
-        alert(`File ${file.name} exceeds the 2MB size limit.`);
-        return;
+      if (file.size > 10 * 1024 * 1024) {
+        alert(`File ${file.name} exceeds the 10MB size limit.`);
+        continue;
       }
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          newLogos.push(reader.result);
-          setUploadedLogos([...newLogos]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+      try {
+        const compressedUri = await compressImageToDataUri(file);
+        processed.push(compressedUri);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : `Could not process ${file.name}.`;
+        alert(msg);
+      }
+    }
+
+    if (processed.length > 0) {
+      setUploadedLogos((prev) => [...prev, ...processed].slice(0, 3));
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       processFiles(e.target.files);
+      e.target.value = "";
     }
   };
 
@@ -350,15 +410,37 @@ export function LogoBriefClient() {
         uploadedLogos
       };
 
-      const result = await submitLogoBrief(briefData);
+      const response = await fetch("/api/logo-brief", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(briefData),
+      });
 
-      if (result.success && result.pdfBase64) {
+      if (response.status === 413) {
+        setSubmitError("Uploaded reference images are too large to send. Please remove or use smaller images.");
+        return;
+      }
+
+      let result: { success?: boolean; pdfBase64?: string; error?: string } | null = null;
+      try {
+        result = await response.json();
+      } catch {
+        setSubmitError(`Server error (${response.status}). Please try again in a moment.`);
+        return;
+      }
+
+      if (response.ok && result?.success && result.pdfBase64) {
+        setSubmittedBrandName(brandName);
         setPdfBase64(result.pdfBase64);
         setIsModalOpen(true);
 
         // Reset local draft storage & form inputs
         if (typeof window !== "undefined") {
-          localStorage.removeItem("lumerlabs_logo_brief_draft");
+          try {
+            localStorage.removeItem("lumerlabs_logo_brief_draft");
+          } catch {}
         }
         setClientName("");
         setClientEmail("");
@@ -391,11 +473,11 @@ export function LogoBriefClient() {
         setAdditionalInfo("");
         setUploadedLogos([]);
       } else {
-        setSubmitError(result.error || "Failed to submit logo brief. Please check your data.");
+        setSubmitError(result?.error || "Failed to submit logo brief. Please check your data.");
       }
-    } catch (err: any) {
-      console.error(err);
-      setSubmitError("A network error occurred. Please verify your connection.");
+    } catch (err: unknown) {
+      console.error("Logo brief submit error:", err);
+      setSubmitError("Unable to reach the server. Please check your internet connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -413,7 +495,8 @@ export function LogoBriefClient() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `logo_brief_${brandName ? brandName.toLowerCase().replace(/[^a-z0-9]+/g, '_') : 'draft'}.pdf`;
+    const nameForFile = submittedBrandName || brandName;
+    link.download = `logo_brief_${nameForFile ? nameForFile.toLowerCase().replace(/[^a-z0-9]+/g, '_') : 'draft'}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -948,7 +1031,7 @@ export function LogoBriefClient() {
                     {/* Logo references drag and drop files upload */}
                     <div className="flex flex-col gap-3">
                       <span className="text-xs uppercase tracking-widest text-[#ffffff] font-mono">
-                        Upload logos you like (Max 3, up to 2MB each)
+                        Upload logos you like (Max 3, up to 10MB each)
                       </span>
 
                       <div
@@ -961,7 +1044,7 @@ export function LogoBriefClient() {
                         <Upload className="w-8 h-8 text-[#ffffff]" />
                         <div className="flex flex-col gap-1 text-center">
                           <p className="text-xs text-white">Drag & drop files or click to browse</p>
-                          <p className="text-[10px] text-[#ffffff]">Supports PNG, JPG, JPEG up to 2MB</p>
+                          <p className="text-[10px] text-[#ffffff]">Supports PNG, JPG, JPEG, WebP up to 10MB (auto-optimized)</p>
                         </div>
                         <input
                           type="file"
