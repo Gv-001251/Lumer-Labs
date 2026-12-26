@@ -22,7 +22,7 @@ export async function sendContactEmail(data: ContactEmailData) {
 
     const { data: resData, error } = await resend.emails.send({
       from: "Lumer Labs Contact <contact@lumerlabs.in>",
-      to: "navageevithang@lumerlabs.in",
+      to: "ganesangayathri57@gmail.com",
       replyTo: email,
       subject: `New Project Inquiry from ${name}`,
       html: `
