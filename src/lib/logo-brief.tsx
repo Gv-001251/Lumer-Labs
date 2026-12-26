@@ -111,7 +111,7 @@ export async function processAndSendLogoBrief(
     const resend = new Resend(apiKey);
     const emailResult = await resend.emails.send({
       from: "Lumer Labs Briefs <contact@lumerlabs.in>",
-      to: "navageevithang@lumerlabs.in",
+      to: "ganesangayathri57@gmail.com",
       replyTo: clientEmail,
       subject: `New Logo Design Brief: ${brandName}`,
       html: `
