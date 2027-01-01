@@ -193,7 +193,7 @@
 
 @layer base {
   body {
-    @apply block min-w-[320px] min-h-screen relative m-0 bg-black text-[#F5F5F7] overflow-x-hidden;
+    @apply block min-w-[320px] min-h-screen relative m-0 bg-black text-[#F5F5F7] overflow-x-clip;
     font-family: 'Delight', 'SecondaryFont', sans-serif;
   }
 }

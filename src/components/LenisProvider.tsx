@@ -37,6 +37,11 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
     // Connect Lenis scroll updates to ScrollTrigger
     lenisInstance.on("scroll", ScrollTrigger.update);
 
+    const handleRefresh = () => {
+      lenisInstance.resize();
+    };
+    ScrollTrigger.addEventListener("refresh", handleRefresh);
+
     // Synchronize GSAP ticker with Lenis raf
     const updateTicker = (time: number) => {
       lenisInstance.raf(time * 1000);
@@ -45,6 +50,7 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
     gsap.ticker.lagSmoothing(0);
 
     return () => {
+      ScrollTrigger.removeEventListener("refresh", handleRefresh);
       lenisInstance.destroy();
       gsap.ticker.remove(updateTicker);
     };

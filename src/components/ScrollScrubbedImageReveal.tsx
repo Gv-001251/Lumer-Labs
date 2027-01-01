@@ -82,10 +82,10 @@ export function ScrollScrubbedImageReveal({
       ref={triggerRef}
       className={`w-full flex justify-center ${className}`}
     >
-      {/* Outer clipped editorial wrapper */}
+      {/* Outer clipped editorial wrapper (fixed responsive height prevents mid-scroll layout shift) */}
       <div
         ref={wrapperRef}
-        className="relative overflow-hidden bg-black aspect-[16/9] max-h-[75vh] mx-auto will-change-[width,max-width,border-radius]"
+        className="relative overflow-hidden bg-black h-[260px] sm:h-[360px] md:h-[460px] lg:h-[551px] mx-auto will-change-[width,max-width,border-radius]"
         style={{
           width: "82%",
           maxWidth: "900px",

@@ -1,275 +1,324 @@
 'use client';
 
-import React, { useRef, useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { LUMERLABS_PATH_DATA } from "../../logoData";
-import heroBg from "../images/hero-back.png";
+import heroImg from "../images/hero_img.png";
 import { BlurText } from "./BlurText";
+import Galaxy from "./Galaxy";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function Hero() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const logoContainerRef = useRef<HTMLDivElement>(null);
-  const logoMaskRef = useRef<SVGPathElement>(null);
-  const whiteLogoRef = useRef<SVGPathElement>(null);
-  const svgOverlayRef = useRef<HTMLDivElement>(null);
-  const cardWrapperRef = useRef<HTMLDivElement>(null);
-  const centerContentRef = useRef<HTMLDivElement>(null);
-
-  const [animKey, setAnimKey] = useState(0);
-  const isRevealedRef = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const bustRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const [isCursorActive, setIsCursorActive] = useState(false);
 
   useEffect(() => {
-    const container = containerRef.current;
-    const logoContainer = logoContainerRef.current;
-    const logoMask = logoMaskRef.current;
-    const whiteLogo = whiteLogoRef.current;
-    const svgOverlay = svgOverlayRef.current;
-    const cardWrapper = cardWrapperRef.current;
-    const centerContent = centerContentRef.current;
-
-    if (
-      !container ||
-      !logoContainer ||
-      !logoMask ||
-      !whiteLogo ||
-      !svgOverlay ||
-      !cardWrapper ||
-      !centerContent
-    ) {
-      return;
-    }
-
-    // Force scroll to top on mount to ensure clean ScrollTrigger initialization (unless we have a hash)
     if (typeof window !== "undefined" && !window.location.hash) {
       window.scrollTo(0, 0);
     }
     ScrollTrigger.clearScrollMemory();
 
-    // Layout calculation for starting LumerLabs logo text
-    const calculateLogoLayout = () => {
-      logoMask.setAttribute("d", LUMERLABS_PATH_DATA);
-      whiteLogo.setAttribute("d", LUMERLABS_PATH_DATA);
-
-      const logoDimensions = logoContainer.getBoundingClientRect();
-      const logoBoundingBox = logoMask.getBBox();
-
-      if (logoBoundingBox.width === 0 || logoBoundingBox.height === 0) return;
-
-      const horizontalScaleRatio = logoDimensions.width / logoBoundingBox.width;
-      const verticalScaleRatio = logoDimensions.height / logoBoundingBox.height;
-      const logoScaleFactor = Math.min(horizontalScaleRatio, verticalScaleRatio);
-
-      const logoHorizontalPosition =
-        logoDimensions.left +
-        (logoDimensions.width - logoBoundingBox.width * logoScaleFactor) / 2 -
-        logoBoundingBox.x * logoScaleFactor;
-
-      const logoVerticalPosition =
-        logoDimensions.top +
-        (logoDimensions.height - logoBoundingBox.height * logoScaleFactor) / 2 -
-        logoBoundingBox.y * logoScaleFactor;
-
-      const transformStr = `translate(${logoHorizontalPosition}, ${logoVerticalPosition}) scale(${logoScaleFactor})`;
-      
-      logoMask.setAttribute("transform", transformStr);
-      whiteLogo.setAttribute("transform", transformStr);
-    };
-
-    // Calculate layout initially
-    calculateLogoLayout();
-    const rafId = requestAnimationFrame(() => {
-      calculateLogoLayout();
-    });
-
-    // Responsive border radius
-    const getTargetBorderRadius = () => {
-      return window.innerWidth < 768 ? "24px" : "40px";
-    };
-
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: container,
-        start: "top top",
-        end: "+=1800", // Scroll length for the cinematic zoom sequence
-        scrub: 1,      // Smooth scrubbing linked to scroll speed
-        pin: true,     // Pin the hero section during the transition
-        anticipatePin: 1,
-        onUpdate: (self) => {
-          const scrollProgress = self.progress;
-          // Zoom transition completes in 85% of total scroll distance
-          const normalizedProgress = Math.min(1, scrollProgress / 0.85);
-
-          // Exponential scale from 1 up to 950 zooming through the LumerLabs logo
-          const overlayScale = Math.pow(950, normalizedProgress);
-          gsap.set(svgOverlay, { scale: overlayScale });
-
-          // Fade out the solid white logo path
-          gsap.set(whiteLogo, { opacity: 1 - normalizedProgress });
-
-          // Trigger BlurText focus animation when scrolling into reveal zone
-          if (scrollProgress >= 0.82 && scrollProgress <= 1.05 && !isRevealedRef.current) {
-            isRevealedRef.current = true;
-            setAnimKey((prev) => prev + 1);
-          } else if ((scrollProgress <= 0.6 || scrollProgress >= 1.25) && isRevealedRef.current) {
-            // Re-arm when scrolled out of hero zone (either up towards starting logo or down into other sections)
-            isRevealedRef.current = false;
-          }
-        }
-      },
-    });
-
-    // Shrink the hero card wrapper and round corners at zoom completion (0.85 to 1.0)
-    tl.to(cardWrapper, {
-      scale: 0.95,
-      borderRadius: getTargetBorderRadius(),
-      duration: 0.15,
-      ease: "power2.inOut",
-    }, 0.85);
-
-    // Fade in center text and keep it permanently visible (never fades out on scroll)
-    tl.to(centerContent, {
-      opacity: 1,
-      duration: 0.15,
-      ease: "power2.out",
-    }, 0.85);
-
-    // Fade in global header navigation
-    tl.to("header", {
+    // Reveal global Header immediately since the Hero zoom mask has been removed
+    gsap.to("header", {
       opacity: 1,
       y: 0,
       pointerEvents: "auto",
-      duration: 0.15,
+      duration: 0.7,
+      delay: 0.15,
       ease: "power2.out",
-    }, 0.85);
+    });
 
-    // Recalculate ScrollTrigger and layout on window resize
-    const handleResize = () => {
-      calculateLogoLayout();
-      ScrollTrigger.refresh();
+    const section = sectionRef.current;
+    const bust = bustRef.current;
+    if (!section || !bust) return;
+
+    const ctx = gsap.context(() => {
+      // Smooth mount rise for the foreground cosmic statue
+      gsap.fromTo(
+        bust,
+        { y: 36, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 1.2,
+          delay: 0.15,
+          ease: "power3.out",
+        }
+      );
+
+      // Subtle scroll depth shift
+      gsap.fromTo(
+        bust,
+        { yPercent: 0 },
+        {
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        }
+      );
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  // Custom spinning "Scroll" cursor scoped strictly to the Hero section on fine-pointer devices
+  useEffect(() => {
+    const section = sectionRef.current;
+    const cursorEl = cursorRef.current;
+    if (!section || !cursorEl || typeof window === "undefined") return;
+
+    const finePointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!finePointerQuery.matches) return;
+
+    let rafId = 0;
+    let active = false;
+    let hasPosition = false;
+    const pointerClient = { x: 0, y: 0 };
+    const targetLocal = { x: 0, y: 0 };
+    const currentLocal = { x: 0, y: 0 };
+
+    const syncVisibility = (nextActive: boolean) => {
+      if (active === nextActive) return;
+      active = nextActive;
+      setIsCursorActive(nextActive);
+      cursorEl.style.opacity = nextActive ? "1" : "0";
     };
-    window.addEventListener("resize", handleResize);
 
-    // Delayed ScrollTrigger refresh on mount to align animation trigger heights
-    const refreshTimeout = setTimeout(() => {
-      calculateLogoLayout();
-      ScrollTrigger.refresh();
-    }, 250);
+    const updateFromClient = (clientX: number, clientY: number, eventTarget?: EventTarget | null) => {
+      pointerClient.x = clientX;
+      pointerClient.y = clientY;
+
+      const overHeaderAction =
+        eventTarget instanceof Element && Boolean(eventTarget.closest("header a, header button"));
+
+      const rect = section.getBoundingClientRect();
+      const insideHero =
+        !overHeaderAction &&
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom;
+
+      if (!insideHero) {
+        syncVisibility(false);
+        return;
+      }
+
+      targetLocal.x = clientX - rect.left;
+      targetLocal.y = clientY - rect.top;
+
+      if (!hasPosition) {
+        currentLocal.x = targetLocal.x;
+        currentLocal.y = targetLocal.y;
+        hasPosition = true;
+      }
+
+      syncVisibility(true);
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    };
+
+    const tick = () => {
+      rafId = 0;
+      currentLocal.x += (targetLocal.x - currentLocal.x) * 0.32;
+      currentLocal.y += (targetLocal.y - currentLocal.y) * 0.32;
+
+      cursorEl.style.transform = `translate3d(${currentLocal.x}px, ${currentLocal.y}px, 0) translate(-50%, -50%)`;
+
+      const dx = Math.abs(targetLocal.x - currentLocal.x);
+      const dy = Math.abs(targetLocal.y - currentLocal.y);
+      if (active || dx > 0.2 || dy > 0.2) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" && e.pointerType !== "pen") {
+        syncVisibility(false);
+        return;
+      }
+      updateFromClient(e.clientX, e.clientY, e.target);
+    };
+
+    const handleScroll = () => {
+      if (!hasPosition) return;
+      const topEl = document.elementFromPoint(pointerClient.x, pointerClient.y);
+      updateFromClient(pointerClient.x, pointerClient.y, topEl);
+    };
+
+    const handleLeave = () => {
+      syncVisibility(false);
+    };
+
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    document.addEventListener("mouseleave", handleLeave);
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", handleResize);
-      clearTimeout(refreshTimeout);
-      if (tl.scrollTrigger) tl.scrollTrigger.kill();
-      tl.kill();
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("mouseleave", handleLeave);
     };
   }, []);
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full h-screen overflow-hidden bg-black select-none"
+    <section
+      ref={sectionRef}
       id="hero"
+      className={`relative w-full h-[100dvh] min-h-[640px] bg-black text-white overflow-hidden select-none flex flex-col justify-end items-center ${
+        isCursorActive ? "cursor-none" : ""
+      }`}
     >
-      {/* Hero card wrapper that shrinks and rounds */}
-      <div
-        ref={cardWrapperRef}
-        className="absolute inset-0 w-full h-full overflow-hidden origin-center bg-black"
-      >
-        {/* Hero Background Image */}
-        <img
-          src={heroBg.src}
-          alt="Lumer Labs Hero Background"
-          className="absolute inset-0 w-full h-full object-cover origin-center select-none pointer-events-none"
+      {/* Interactive Galaxy WebGL Background */}
+      <div className="absolute inset-0 w-full h-full z-0">
+        <Galaxy
+          density={2.3}
+          glowIntensity={0.17}
+          flareIntensity={0.3}
+          starSpeed={0.05}
+          mouseRepulsion
+          clickWarp
+          hueShift={73}
+          starSize={0.65}
+          speed={0}
+          rotationSpeed={0.02}
+          repulsionStrength={0.4}
         />
+      </div>
 
-        {/* Ambient overlay to enhance text readability over the background */}
-        <div className="absolute inset-0 bg-black/30 pointer-events-none z-10" />
-
-        {/* Center Text with Blurry Text Focus Reveal */}
-        <div
-          ref={centerContentRef}
-          className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-20 px-4 sm:px-6 md:px-8 text-center"
-          style={{ opacity: 0 }}
-        >
-          <div className="w-full max-w-full flex flex-col items-center justify-center select-none">
+      {/* Unified Headline + Bust Composition so alignment holds on Mobile, iPad & Desktop */}
+      <div className="relative z-10 w-full h-full flex flex-col justify-end items-center pt-24 sm:pt-28 md:pt-32">
+        {/* Hero Display Headline (sits slightly behind top crown of the foreground bust) */}
+        <div className="relative z-10 w-full flex flex-col items-center text-center px-4 sm:px-6 pointer-events-none -mb-2 sm:-mb-3 md:-mb-5 lg:-mb-6">
+          <h1 className="w-full max-w-5xl flex flex-col items-center justify-center">
             <BlurText
-              key={`line1-${animKey}`}
-              text="YOUR JOURNEY BEYOND"
+              text="Beyond Ordinary."
               effect="focus"
               animateBy="letters"
               direction="top"
               staggerFrom="center"
               trigger="load"
-              delay={35}
+              delay={30}
               stepDuration={0.45}
-              blur={14}
+              blur={12}
               distance={0}
               flexWrap="nowrap"
-              className="font-primary font-bold text-white justify-center whitespace-nowrap"
+              className="font-primary font-bold text-white justify-center whitespace-nowrap tracking-normal"
               style={{
                 fontFamily: "'Thunder', var(--font-primary), sans-serif",
-                fontSize: "clamp(24px, 7.5vw, 130px)",
-                lineHeight: 0.92,
+                fontSize: "clamp(38px, 7.6vw, 94px)",
+                lineHeight: 0.94,
               }}
             />
             <BlurText
-              key={`line2-${animKey}`}
-              text="ORDINARY STARTS HERE"
+              text="Built to Move You Forward"
               effect="focus"
               animateBy="letters"
               direction="top"
               staggerFrom="center"
               trigger="load"
-              delay={35}
+              delay={30}
               stepDuration={0.45}
-              blur={14}
+              blur={12}
               distance={0}
               flexWrap="nowrap"
-              className="font-primary font-bold text-white justify-center whitespace-nowrap mt-1 sm:mt-1.5 md:mt-2"
+              className="font-primary font-bold text-white justify-center whitespace-nowrap tracking-normal mt-1"
               style={{
                 fontFamily: "'Thunder', var(--font-primary), sans-serif",
-                fontSize: "clamp(24px, 7.5vw, 130px)",
-                lineHeight: 0.92,
+                fontSize: "clamp(38px, 7.6vw, 94px)",
+                lineHeight: 0.94,
               }}
             />
-          </div>
+          </h1>
         </div>
 
-        {/* Ambient shadow gradient at the bottom for typography & indicator visibility */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent pointer-events-none z-10" />
+        {/* Foreground Cosmic Marble Statue anchored at bottom-center */}
+        <div
+          ref={bustRef}
+          className="relative z-20 w-full flex justify-center items-end pointer-events-none will-change-transform"
+          style={{ opacity: 0 }}
+        >
+          <img
+            src={heroImg.src}
+            alt="Cosmic marble sculpture"
+            className="block h-[min(54dvh,96vw)] sm:h-[min(58dvh,72vw)] md:h-[min(60dvh,66vw)] lg:h-[min(66dvh,60vw)] min-h-[320px] w-auto max-w-none object-contain object-bottom select-none pointer-events-none"
+          />
+        </div>
       </div>
 
-      {/* SVG Mask Overlay for the starting LumerLabs logo zoom */}
-      <div
-        ref={svgOverlayRef}
-        className="absolute inset-0 w-full h-full z-30 pointer-events-none"
-        style={{ transformOrigin: "50% 50%" }}
+      {/* Subtle bottom vignette into pure black About section */}
+      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black via-black/40 to-transparent pointer-events-none z-30" />
+
+      {/* Touch / Mobile & iPad Scroll-Down Cue (hidden on desktop fine-pointer viewports) */}
+      <button
+        type="button"
+        onClick={() => {
+          document.getElementById("about")?.scrollIntoView({ behavior: "smooth" });
+        }}
+        aria-label="Scroll down to About section"
+        className="xl:hidden [@media(hover:none)]:flex absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 text-white/85 hover:text-white transition-colors cursor-pointer select-none"
       >
-        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <span
+          className="text-[10px] sm:text-[11px] font-delight font-medium uppercase tracking-[0.2em] leading-none"
+          style={{ fontFamily: "'Delight', var(--font-delight), sans-serif" }}
+        >
+          Scroll Down
+        </span>
+        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse motion-reduce:animate-none" />
+      </button>
+
+      {/* Custom Hero-Only Spinning "Scroll" Cursor */}
+      <div
+        ref={cursorRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute top-0 left-0 z-40 w-24 h-24 flex items-center justify-center transition-opacity duration-200 will-change-transform"
+        style={{ opacity: 0 }}
+      >
+        {/* Center solid white dot */}
+        <span className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.4)]" />
+
+        {/* Spinning circular "Scroll" typography ring */}
+        <svg
+          viewBox="0 0 120 120"
+          className="absolute inset-0 w-full h-full animate-[spin_9s_linear_infinite] motion-reduce:animate-none"
+        >
           <defs>
-            <mask id="logoRevealMask">
-              {/* Fill white to draw background rect everywhere */}
-              <rect width="100%" height="100%" fill="white" />
-              {/* Logo shape cuts a hole in the white mask */}
-              <path ref={logoMaskRef} fill="black" />
-            </mask>
+            <path
+              id="heroScrollCursorRing"
+              d="M 60, 60 m -40, 0 a 40,40 0 1,1 80,0 a 40,40 0 1,1 -80,0"
+            />
           </defs>
-          {/* Dark solid overlay everywhere EXCEPT the logo path */}
-          <rect width="100%" height="100%" fill="#111117" mask="url(#logoRevealMask)" />
-          {/* Solid white logo path rendered on top that fades out as user scrolls */}
-          <path ref={whiteLogoRef} fill="white" className="opacity-100" />
+          <text
+            fill="#FFFFFF"
+            fontSize="15.5"
+            fontWeight="600"
+            letterSpacing="0.04em"
+            style={{ fontFamily: "'Delight', var(--font-delight), sans-serif" }}
+          >
+            <textPath href="#heroScrollCursorRing" startOffset="12.5%" textAnchor="middle">
+              Scroll
+            </textPath>
+            <textPath href="#heroScrollCursorRing" startOffset="37.5%" textAnchor="middle">
+              Scroll
+            </textPath>
+            <textPath href="#heroScrollCursorRing" startOffset="62.5%" textAnchor="middle">
+              Scroll
+            </textPath>
+            <textPath href="#heroScrollCursorRing" startOffset="87.5%" textAnchor="middle">
+              Scroll
+            </textPath>
+          </text>
         </svg>
       </div>
-
-      {/* Anchor container for measuring dimensions */}
-      <div
-        ref={logoContainerRef}
-        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] sm:w-[380px] md:w-[480px] h-[150px] z-20 pointer-events-none opacity-0"
-      />
-    </div>
+    </section>
   );
 }
 
